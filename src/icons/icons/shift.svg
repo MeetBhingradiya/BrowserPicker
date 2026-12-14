@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24">
+  <defs>
+    <linearGradient id="shiftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5252"/>
+      <stop offset="50%" stop-color="#E040FB"/>
+      <stop offset="100%" stop-color="#448AFF"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="20" fill="url(#shiftGrad)"/>
+  <path fill="#ffffff" d="M28.5 13.5c-1.5-.7-3.3-1.1-5.3-1.1-5.1 0-8.2 2.9-8.2 7.1 0 7.8 11.2 5.9 11.2 9.5 0 1.6-1.5 2.5-3.8 2.5-2.2 0-4.6-.9-6.3-2.2l-2.1 3.5c2.1 1.6 5.1 2.7 8.4 2.7 5.7 0 8.8-3.1 8.8-7.3 0-8.1-11.2-6.2-11.2-9.6 0-1.4 1.3-2.3 3.4-2.3 1.9 0 3.8.7 5.1 1.6l2-3.7z"/>
+</svg>

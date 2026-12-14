@@ -1,0 +1,33 @@
+[package]
+name = "browser-picker"
+version = "1.0.0"
+edition = "2021"
+description = "Fast Native Rust Multi-Browser & Profile Link Picker for Windows"
+authors = ["Meet Bhingradiya"]
+build = "build.rs"
+
+[[bin]]
+name = "BrowserPicker"
+path = "src-rust/main.rs"
+
+[dependencies]
+tao = "0.31"
+wry = "0.48"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+base64 = "0.22"
+rfd = "0.15"
+arboard = "3"
+include_dir = "0.7"
+percent-encoding = "2"
+winreg = "0.55"
+
+[build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

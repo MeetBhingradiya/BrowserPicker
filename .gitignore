@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Rust build artifacts & binaries
+target/
+release-artifacts/
+*.exe
+
+# WebView2 runtime data
+BrowserPicker.exe.WebView2/
+
+# Local runtime config & logs (contains personal profiles/URLs)
+config.json
+*.log
+
+# Output & caches
+out/
+dist/
+*.tgz
+*.tsbuildinfo
+.eslintcache
+.cache
+
+# Environment files
+.env
+.env.*.local
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
