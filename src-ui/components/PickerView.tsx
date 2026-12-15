@@ -283,6 +283,7 @@ export const PickerView: React.FC<PickerViewProps> = ({
           <button
             type="button"
             className={`filter-tab ${currentFilter === 'all' ? 'active' : ''}`}
+            title={`All (${visibleProfiles.length})`}
             onClick={() => onFilterChange('all')}
           >
             {stackIcons.length > 0 && (
@@ -297,7 +298,7 @@ export const PickerView: React.FC<PickerViewProps> = ({
                 ))}
               </div>
             )}
-            <span>All</span>
+            {appConfig.showLabels && <span>All</span>}
             <span className="tab-count">{visibleProfiles.length}</span>
           </button>
 
@@ -308,10 +309,11 @@ export const PickerView: React.FC<PickerViewProps> = ({
                 key={bType}
                 type="button"
                 className={`filter-tab ${currentFilter === bType ? 'active' : ''}`}
+                title={`${label} (${count})`}
                 onClick={() => onFilterChange(bType)}
               >
                 <img src={meta.badgePng} className="tab-browser-icon" alt={label} />
-                <span>{label}</span>
+                {appConfig.showLabels && <span>{label}</span>}
                 <span className="tab-count">{count}</span>
               </button>
             );

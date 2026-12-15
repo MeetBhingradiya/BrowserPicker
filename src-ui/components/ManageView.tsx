@@ -649,6 +649,32 @@ export const ManageView: React.FC<ManageViewProps> = ({
               </p>
             </div>
 
+            <div className="system-card" style={{ marginBottom: '14px' }}>
+              <div className="system-status-row" style={{ justifyContent: 'space-between', width: '100%' }}>
+                <div>
+                  <div className="status-title">Show Tab Labels</div>
+                  <div className="status-sub">
+                    Show text labels next to Picker, Settings, and browser filter icons (off by default for a cleaner look).
+                  </div>
+                </div>
+                <label className="switch">
+                  <input
+                    id="showLabelsToggle"
+                    type="checkbox"
+                    checked={Boolean(appConfig.showLabels)}
+                    onChange={(e) => {
+                      onSaveConfig({
+                        ...appConfig,
+                        showLabels: e.target.checked,
+                      });
+                      showToast(e.target.checked ? 'Tab labels shown' : 'Tab labels hidden');
+                    }}
+                  />
+                  <span className="slider"></span>
+                </label>
+              </div>
+            </div>
+
             <div className="system-card">
               <div className="system-status-row">
                 <div className="status-indicator active"></div>

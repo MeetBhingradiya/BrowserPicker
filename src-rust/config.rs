@@ -65,6 +65,8 @@ pub struct AppConfig {
     pub auto_clean_trackers: bool,
     #[serde(default = "default_theme")]
     pub theme: String,
+    #[serde(default)]
+    pub show_labels: bool,
 }
 
 fn default_true() -> bool {
@@ -86,6 +88,7 @@ impl Default for AppConfig {
             custom_browsers: Vec::new(),
             auto_clean_trackers: true,
             theme: "auto".to_string(),
+            show_labels: false,
         }
     }
 }

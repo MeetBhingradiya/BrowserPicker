@@ -369,6 +369,7 @@ export const App: React.FC = () => {
         themeMode={themeMode}
         onToggleTheme={handleToggleTheme}
         onClose={() => window.api?.close()}
+        showLabels={Boolean(appConfig.showLabels)}
         updateInfo={updateInfo}
         installingUpdate={installingUpdate}
         onInstallUpdate={handleInstallUpdate}

@@ -317,21 +317,78 @@ pub fn download_and_apply_update(
     let current_exe_str = current_exe.to_string_lossy().into_owned();
     let pid = std::process::id();
 
-    let swap_ps = format!(
-        "$p = Get-Process -Id {} -ErrorAction SilentlyContinue; \
-         if ($p) {{ $p.WaitForExit(15000) | Out-Null }}; \
-         Start-Sleep -Milliseconds 350; \
-         Move-Item -Path '{}' -Destination '{}' -Force; \
-         Start-Process -FilePath '{}' -ArgumentList '--config'",
-        pid,
-        downloaded_str.replace('\'', "''"),
-        current_exe_str.replace('\'', "''"),
-        current_exe_str.replace('\'', "''")
+    let script_path = update_dir.join("apply-update.ps1");
+    let log_path = update_dir.join("update.log");
+    let script_content = format!(
+        r#"$ErrorActionPreference = 'Stop'
+$log = '{log}'
+$src = '{src}'
+$dst = '{dst}'
+$targetPid = {pid}
+
+function Log($msg) {{
+    Add-Content -Path $log -Value ("[" + (Get-Date -Format 's') + "] " + $msg) -ErrorAction SilentlyContinue
+}}
+
+Log "Starting portable update pid=$targetPid src=$src dst=$dst"
+for ($i = 0; $i -lt 50; $i++) {{
+    if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) {{ break }}
+    Start-Sleep -Milliseconds 200
+}}
+Start-Sleep -Milliseconds 300
+
+$replaced = $false
+for ($try = 1; $try -le 20; $try++) {{
+    try {{
+        Copy-Item -Path $src -Destination $dst -Force
+        $replaced = $true
+        Log "Copy succeeded on attempt $try"
+        break
+    }} catch {{
+        Log "Attempt $try failed: $($_.Exception.Message)"
+        try {{
+            $old = "$dst.old"
+            if (Test-Path $old) {{ Remove-Item $old -Force -ErrorAction SilentlyContinue }}
+            if (Test-Path $dst) {{ Rename-Item -Path $dst -NewName ([IO.Path]::GetFileName($old)) -Force -ErrorAction Stop }}
+            Copy-Item -Path $src -Destination $dst -Force
+            $replaced = $true
+            Log "Rename+Copy succeeded on attempt $try"
+            Remove-Item $old -Force -ErrorAction SilentlyContinue
+            break
+        }} catch {{
+            Start-Sleep -Milliseconds 350
+        }}
+    }}
+}}
+
+if ($replaced) {{
+    Remove-Item $src -Force -ErrorAction SilentlyContinue
+    Start-Process -FilePath $dst -ArgumentList '--config'
+    Log "Relaunched $dst"
+}} else {{
+    Log "FAILED to replace $dst after 20 attempts"
+}}
+"#,
+        log = log_path.to_string_lossy().replace('\'', "''"),
+        src = downloaded_str.replace('\'', "''"),
+        dst = current_exe_str.replace('\'', "''"),
+        pid = pid,
     );
 
+    std::fs::write(&script_path, script_content)
+        .map_err(|e| format!("Failed to write updater script: {}", e))?;
+
     Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &swap_ps])
-        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+        .args([
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-File",
+            &script_path.to_string_lossy(),
+        ])
+        .creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
         .spawn()
         .map_err(|e| format!("Failed to start portable self-updater: {}", e))?;
 

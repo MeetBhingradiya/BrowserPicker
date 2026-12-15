@@ -70,6 +70,7 @@ export interface AppConfig {
   rules?: RoutingRule[];
   customBrowsers?: CustomBrowser[];
   defaultProfileId?: string;
+  showLabels?: boolean;
 }
 
 export interface InitData {
