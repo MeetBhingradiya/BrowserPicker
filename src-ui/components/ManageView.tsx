@@ -58,6 +58,13 @@ export const ManageView: React.FC<ManageViewProps> = ({
   const [visibilityView, setVisibilityView] = useState<'list' | 'grid'>('list');
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
   const [regStatus, setRegStatus] = useState<'checking' | 'registered' | 'unregistered'>('checking');
+  const manageContentRef = React.useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (manageContentRef.current) {
+      manageContentRef.current.scrollTop = 0;
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     if (activeTab === 'systemTab' && window.api?.checkRegistration) {
@@ -303,7 +310,7 @@ export const ManageView: React.FC<ManageViewProps> = ({
         </div>
 
         {/* Tab Content Area */}
-        <div className="manage-content">
+        <div className="manage-content" ref={manageContentRef}>
           {/* 1. Profiles Visibility Tab */}
           <div id="profilesTab" className={`tab-pane ${activeTab === 'profilesTab' ? 'active' : ''}`}>
             <div className="pane-header">

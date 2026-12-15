@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TitleBar } from './components/TitleBar';
+import { LiquidGlassDefs } from './components/LiquidGlassDefs';
 import { PickerView } from './components/PickerView';
 import { ManageView } from './components/ManageView';
 import { CreateProfileModal } from './components/CreateProfileModal';
@@ -315,22 +316,26 @@ export const App: React.FC = () => {
     }
   }, [updateInfo, installingUpdate, showToast]);
 
-  const handleToggleTheme = useCallback(() => {
+  useEffect(() => {
     const root = document.documentElement;
+    root.classList.remove('light', 'dark');
+    if (themeMode === 'light') {
+      root.classList.add('light');
+    } else if (themeMode === 'dark') {
+      root.classList.add('dark');
+    }
+  }, [themeMode]);
+
+  const handleToggleTheme = useCallback(() => {
     setThemeMode((prev) => {
       if (prev === 'auto') {
-        root.classList.remove('dark');
-        root.classList.add('light');
         showToast('Theme: Light');
         return 'light';
       }
       if (prev === 'light') {
-        root.classList.remove('light');
-        root.classList.add('dark');
         showToast('Theme: Dark');
         return 'dark';
       }
-      root.classList.remove('light', 'dark');
       showToast('Theme: System Auto');
       return 'auto';
     });
@@ -427,6 +432,7 @@ export const App: React.FC = () => {
 
   return (
     <>
+      <LiquidGlassDefs />
       <TitleBar
         mode={mode}
         onModeChange={setMode}

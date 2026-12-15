@@ -286,6 +286,22 @@ fn get_known_browser_specs() -> Vec<KnownBrowserSpec> {
             install_url: "https://www.opera.com/gx",
         },
         KnownBrowserSpec {
+            browser_type: "dia",
+            browser_name: "Dia Browser",
+            short_name: "Dia",
+            engine: "chromium",
+            exe_candidates: vec![
+                local.join("Dia/Application/dia.exe"),
+                pf.join("Dia/Application/dia.exe"),
+            ],
+            user_data_candidates: vec![local.join("Dia/User Data")],
+            icon_file: "dia.png",
+            private_flag: Some("--incognito"),
+            extra_args: vec![],
+            default_color: "#4F46E5",
+            install_url: "https://diabrowser.com/",
+        },
+        KnownBrowserSpec {
             browser_type: "arc",
             browser_name: "Arc Browser",
             short_name: "Arc",
@@ -299,7 +315,7 @@ fn get_known_browser_specs() -> Vec<KnownBrowserSpec> {
             private_flag: Some("--incognito"),
             extra_args: vec![],
             default_color: "#5B6CFF",
-            install_url: "https://arc.net/",
+            install_url: "",
         },
         KnownBrowserSpec {
             browser_type: "shift",
@@ -1222,7 +1238,7 @@ pub fn discover_browser_catalog(
     }
 
     for spec in &specs {
-        if seen_types.contains(spec.browser_type) {
+        if seen_types.contains(spec.browser_type) || spec.install_url.is_empty() {
             continue;
         }
         let bundled = load_embedded_png(spec.icon_file);

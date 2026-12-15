@@ -419,7 +419,7 @@ export const PickerView: React.FC<PickerViewProps> = ({
                 data-index={index}
                 className={`profile-card ${index === selectedIndex ? 'selected' : ''} ${
                   isEditing ? 'editing' : ''
-                }`}
+                } ${openMenuId === p.id ? 'menu-open' : ''}`}
                 onClick={() => {
                   if (!isEditing) onLaunchProfile(p.id);
                 }}
