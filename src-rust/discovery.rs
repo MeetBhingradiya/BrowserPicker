@@ -1148,6 +1148,11 @@ pub fn discover_all_profiles(installed_override: Option<&[InstalledBrowser]>) ->
                 p.display_name = alias.clone();
             }
         }
+        if let Some(avatar) = config.profile_avatars.get(&p.id) {
+            if !avatar.is_empty() {
+                p.avatar_base64 = Some(avatar.clone());
+            }
+        }
     }
 
     let deleted: HashSet<&str> = config.deleted_profile_ids.iter().map(|s| s.as_str()).collect();

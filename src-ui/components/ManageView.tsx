@@ -17,7 +17,7 @@ interface ManageViewProps {
   onSaveConfig: (nextConfig: AppConfig) => void;
   onRefreshData: () => Promise<void>;
   onRenameProfile: (profileId: string, newName: string) => Promise<void>;
-  onDeleteProfile: (profile: ProfileItem) => Promise<void>;
+  onDeleteProfile: (profile: ProfileItem) => void;
   showToast: (msg: string) => void;
   appVersion: string;
   isInstalledMode: boolean;
@@ -57,6 +57,17 @@ export const ManageView: React.FC<ManageViewProps> = ({
   const [ruleProfileOpen, setRuleProfileOpen] = useState(false);
   const [visibilityView, setVisibilityView] = useState<'list' | 'grid'>('list');
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
+  const [regStatus, setRegStatus] = useState<'checking' | 'registered' | 'unregistered'>('checking');
+
+  useEffect(() => {
+    if (activeTab === 'systemTab' && window.api?.checkRegistration) {
+      setRegStatus('checking');
+      window.api
+        .checkRegistration()
+        .then((res) => setRegStatus(res?.registered ? 'registered' : 'unregistered'))
+        .catch(() => setRegStatus('unregistered'));
+    }
+  }, [activeTab, visible]);
 
   useEffect(() => {
     const closeMenus = () => {
@@ -419,7 +430,7 @@ export const ManageView: React.FC<ManageViewProps> = ({
                       <div className="toggle-text-wrap">
                         <div className="toggle-name">{p.nickname}</div>
                         <div className="toggle-sub">
-                          {p.browserName} • {p.displayName || p.email || 'Profile'}
+                          {p.displayName || p.email || p.profileDir || 'Profile'}
                         </div>
                       </div>
                     </div>
@@ -982,11 +993,27 @@ export const ManageView: React.FC<ManageViewProps> = ({
 
             <div className="system-card">
               <div className="system-status-row">
-                <div className="status-indicator active"></div>
+                {regStatus === 'checking' ? (
+                  <div className="status-spinner" title="Checking Windows Registry..."></div>
+                ) : (
+                  <div
+                    className={`status-indicator ${
+                      regStatus === 'registered' ? 'active' : 'error'
+                    }`}
+                  ></div>
+                )}
                 <div>
-                  <div className="status-title">Registered in Windows Registry</div>
+                  <div className="status-title">
+                    {regStatus === 'checking'
+                      ? 'Checking Windows Registry...'
+                      : regStatus === 'registered'
+                      ? 'Registered in Windows Registry'
+                      : 'Not Registered in Windows Registry'}
+                  </div>
                   <div className="status-sub">
-                    BrowserPicker is registered as an official StartMenuInternet Web Browser.
+                    {regStatus === 'unregistered'
+                      ? 'Click "Register as Windows Browser" below so Browser Picker appears in Default Apps.'
+                      : 'BrowserPicker is registered as an official StartMenuInternet Web Browser.'}
                   </div>
                 </div>
               </div>
@@ -997,10 +1024,13 @@ export const ManageView: React.FC<ManageViewProps> = ({
                   id="registerBrowserBtn"
                   className="shadcn-btn shadcn-btn-secondary"
                   onClick={async () => {
+                    setRegStatus('checking');
                     const res = await window.api.registerBrowser();
                     if (res?.success) {
+                      setRegStatus('registered');
                       showToast('Registered in Windows! Now pick Browser Picker in Default Apps.');
                     } else {
+                      setRegStatus('unregistered');
                       showToast('Registration failed — check app logs');
                     }
                   }}
@@ -1020,7 +1050,19 @@ export const ManageView: React.FC<ManageViewProps> = ({
 
             <div className="system-card">
               <div className="system-status-row">
-                <div className={`status-indicator ${updateInfo?.hasUpdate ? '' : 'active'}`}></div>
+                {checkingUpdate || installingUpdate ? (
+                  <div className="status-spinner" title="Checking for updates..."></div>
+                ) : (
+                  <div
+                    className={`status-indicator ${
+                      updateInfo?.hasUpdate
+                        ? 'warning'
+                        : updateInfo?.error
+                        ? 'error'
+                        : 'active'
+                    }`}
+                  ></div>
+                )}
                 <div>
                   <div className="status-title">
                     Browser Picker v{appVersion} ({isInstalledMode ? 'Installed' : 'Portable'})

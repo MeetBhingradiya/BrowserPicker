@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { readImageFileAsDataUrl } from '../types';
 import type { InstalledBrowser, ProfileItem } from '../types';
 
 interface CreateProfileModalProps {
@@ -11,6 +12,7 @@ interface CreateProfileModalProps {
     nickname: string;
     profileDir: string;
     avatarColor: string;
+    avatarBase64?: string;
   }) => Promise<void>;
   showToast: (msg: string) => void;
 }
@@ -38,8 +40,10 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
   const [profileDir, setProfileDir] = useState('');
   const [selectedBrowser, setSelectedBrowser] = useState('chrome');
   const [selectedColor, setSelectedColor] = useState('#1A73E8');
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const options: { value: string; label: string; icon: string }[] = [];
   const seen = new Set<string>();
@@ -68,6 +72,7 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
     if (open) {
       setNickname('');
       setProfileDir('');
+      setAvatarUrl('');
       setDropdownOpen(false);
       if (options.length > 0 && !options.some((o) => o.value === selectedBrowser)) {
         setSelectedBrowser(options[0]!.value);
@@ -86,6 +91,26 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
   if (!open) return null;
 
   const currentOpt = options.find((o) => o.value === selectedBrowser) || options[0];
+  const previewInitials =
+    nickname
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'P';
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file);
+      setAvatarUrl(dataUrl);
+    } catch {
+      showToast('Could not load selected image');
+    }
+    e.target.value = '';
+  };
 
   const handleSubmit = async () => {
     const trimmedName = nickname.trim();
@@ -100,6 +125,7 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
       nickname: trimmedName,
       profileDir: dir,
       avatarColor: selectedColor,
+      avatarBase64: avatarUrl.trim() || undefined,
     });
   };
 
@@ -123,7 +149,7 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
             </svg>
             <div>
               <div className="modal-title">Create New Profile</div>
-              <div className="modal-desc">Configure a new browser profile to route your links</div>
+              <div className="modal-desc">Configure a new browser profile with custom avatar &amp; browser</div>
             </div>
           </div>
           <button
@@ -141,6 +167,61 @@ export const CreateProfileModal: React.FC<CreateProfileModalProps> = ({
         </div>
 
         <div className="modal-body">
+          {/* Avatar Upload & Preview Row */}
+          <div className="avatar-picker-row">
+            <div className="avatar-preview-circle" style={{ backgroundColor: selectedColor }}>
+              {avatarUrl.trim() ? (
+                <img src={avatarUrl.trim()} alt="Preview" className="avatar-preview-img" />
+              ) : (
+                <span>{previewInitials}</span>
+              )}
+            </div>
+            <div className="avatar-picker-controls">
+              <label className="form-label">
+                Profile Image <span className="optional">(Optional)</span>
+              </label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={handleFileChange}
+                />
+                <button
+                  type="button"
+                  className="shadcn-btn shadcn-btn-secondary"
+                  style={{ flexShrink: 0 }}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <span>Upload</span>
+                </button>
+                <input
+                  type="text"
+                  className="shadcn-input"
+                  placeholder="Or paste image URL..."
+                  value={avatarUrl.startsWith('data:') ? '' : avatarUrl}
+                  onChange={(e) => setAvatarUrl(e.target.value)}
+                />
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    className="shadcn-btn shadcn-btn-secondary"
+                    title="Clear image"
+                    onClick={() => setAvatarUrl('')}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="form-group">
             <label className="form-label">Target Browser</label>
             <div

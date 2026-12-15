@@ -1568,6 +1568,115 @@ input:checked + .slider:before {
   flex-shrink: 0;
 }
 
+.status-indicator.warning {
+  background-color: #eab308;
+  box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.25);
+}
+
+.status-indicator.error {
+  background-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+}
+
+.status-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--ring);
+  animation: bpSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes bpSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 3-Dot Card Context Menu */
+.card-context-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 158px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 50;
+}
+
+.card-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.card-menu-item:hover {
+  background-color: var(--secondary);
+}
+
+.card-menu-item.danger {
+  color: #ef4444;
+}
+
+.card-menu-item.danger:hover {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+
+/* Profile Avatar Picker in Modals */
+.avatar-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--secondary);
+  border: 1px solid var(--border);
+}
+
+.avatar-preview-circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+}
+
+.avatar-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-picker-controls {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* Profiles Visibility Toolbar & Grid View */
 .visibility-toolbar {
   display: flex;

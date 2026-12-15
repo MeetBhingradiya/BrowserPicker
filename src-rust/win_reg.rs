@@ -81,6 +81,21 @@ pub fn register_browser_in_windows() -> RegisterResult {
     }
 }
 
+pub fn is_browser_registered_in_windows() -> bool {
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let cmd_ok = hkcu
+        .open_subkey(r"Software\Clients\StartMenuInternet\BrowserPicker\shell\open\command")
+        .and_then(|k| k.get_value::<String, _>(""))
+        .map(|v| !v.trim().is_empty())
+        .unwrap_or(false);
+    let reg_ok = hkcu
+        .open_subkey(r"Software\RegisteredApplications")
+        .and_then(|k| k.get_value::<String, _>("BrowserPicker"))
+        .map(|v| !v.trim().is_empty())
+        .unwrap_or(false);
+    cmd_ok && reg_ok
+}
+
 pub fn open_windows_default_apps() {
     let _ = Command::new("cmd")
         .args(["/C", "start", "", "ms-settings:defaultapps"])

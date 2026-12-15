@@ -20,7 +20,8 @@ use crate::updater::{
 };
 use crate::url_cleaner::clean_url;
 use crate::win_reg::{
-    open_windows_default_apps, register_browser_in_windows, spawn_browser_detached,
+    is_browser_registered_in_windows, open_windows_default_apps, register_browser_in_windows,
+    spawn_browser_detached,
 };
 use include_dir::{include_dir, Dir};
 use serde::{Deserialize, Serialize};
@@ -249,11 +250,13 @@ fn init_bridge_script() -> &'static str {
     launchProfile: (profileId, url) => post('launch-profile', { profileId, url }),
     saveConfig: (config) => post('save-config', config),
     renameProfile: (profileId, newName) => invoke('rename-profile', { profileId, newName }),
+    setProfileAvatar: (profileId, avatarBase64) => invoke('set-profile-avatar', { profileId, avatarBase64 }),
     deleteProfile: (profileId) => invoke('delete-profile', { profileId }),
     createProfile: (profileData) => invoke('create-profile', profileData),
     browseExe: () => invoke('browse-exe'),
     openWindowsDefaultApps: () => post('open-default-apps'),
     registerBrowser: () => invoke('register-browser'),
+    checkRegistration: () => invoke('check-registration'),
     openInstallUrl: (url) => post('open-install-url', url),
     close: () => post('close-window'),
     copyToClipboard: (text) => post('copy-clipboard', text),
@@ -405,6 +408,11 @@ fn handle_ipc_message(
                 .get("avatarColor")
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string());
+            let avatar_base64 = payload
+                .get("avatarBase64")
+                .and_then(|v| v.as_str())
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
 
             let disk_updated = create_browser_profile_on_disk(&browser_type, &profile_dir, &nickname);
             let ts = SystemTime::now()
@@ -412,6 +420,9 @@ fn handle_ipc_message(
                 .map(|d| d.as_millis())
                 .unwrap_or(0);
             let new_id = format!("created-{}", ts);
+            if let Some(av) = avatar_base64 {
+                state.config.profile_avatars.insert(new_id.clone(), av);
+            }
             state.config.custom_profiles.push(CustomCreatedProfile {
                 id: new_id.clone(),
                 browser_type,
@@ -428,6 +439,27 @@ fn handle_ipc_message(
                 "diskUpdated": disk_updated
             }));
         }
+        "set-profile-avatar" => {
+            let profile_id = payload
+                .get("profileId")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let avatar = payload
+                .get("avatarBase64")
+                .and_then(|v| v.as_str())
+                .map(|s| s.trim().to_string())
+                .unwrap_or_default();
+            if !profile_id.is_empty() {
+                if avatar.is_empty() {
+                    state.config.profile_avatars.remove(profile_id);
+                } else {
+                    state.config.profile_avatars.insert(profile_id.to_string(), avatar);
+                }
+                save_config(&state.config);
+                state.refresh_discovery();
+            }
+            reply_ok(json!({ "success": true }));
+        }
         "browse-exe" => {
             let picked = rfd::FileDialog::new()
                 .set_title("Select Browser Executable (e.g. brave.exe, vivaldi.exe)")
@@ -442,6 +474,10 @@ fn handle_ipc_message(
         "register-browser" => {
             let res = register_browser_in_windows();
             reply_ok(serde_json::to_value(res).unwrap_or(Value::Null));
+        }
+        "check-registration" => {
+            let registered = is_browser_registered_in_windows();
+            reply_ok(json!({ "registered": registered }));
         }
         "open-install-url" => {
             if let Some(raw_url) = payload.as_str() {

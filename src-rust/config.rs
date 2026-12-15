@@ -56,6 +56,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub profile_aliases: HashMap<String, String>,
     #[serde(default)]
+    pub profile_avatars: HashMap<String, String>,
+    #[serde(default)]
     pub custom_profiles: Vec<CustomCreatedProfile>,
     #[serde(default)]
     pub rules: Vec<RouteRule>,
@@ -83,6 +85,7 @@ impl Default for AppConfig {
             hidden_profile_ids: Vec::new(),
             deleted_profile_ids: Vec::new(),
             profile_aliases: HashMap::new(),
+            profile_avatars: HashMap::new(),
             custom_profiles: Vec::new(),
             rules: Vec::new(),
             custom_browsers: Vec::new(),

@@ -114,16 +114,19 @@ export interface BrowserPickerApi {
   launchProfile: (profileId: string, url: string) => void;
   saveConfig: (config: AppConfig) => void;
   renameProfile: (profileId: string, newName: string) => Promise<{ success: boolean; diskUpdated: boolean }>;
+  setProfileAvatar: (profileId: string, avatarBase64: string) => Promise<{ success: boolean }>;
   deleteProfile: (profileId: string) => Promise<{ success: boolean; diskUpdated: boolean }>;
   createProfile: (profileData: {
     browserType: string;
     nickname: string;
     profileDir: string;
     avatarColor?: string;
+    avatarBase64?: string;
   }) => Promise<{ success: boolean; createdItem: ProfileItem | null; diskUpdated: boolean }>;
   browseExe: () => Promise<string | null>;
   openWindowsDefaultApps: () => void;
   registerBrowser: () => Promise<{ success: boolean; exePath: string; error?: string }>;
+  checkRegistration: () => Promise<{ registered: boolean }>;
   openInstallUrl: (url: string) => void;
   close: () => void;
   copyToClipboard: (text: string) => void;
@@ -187,6 +190,35 @@ export function cleanUrlString(raw: string): string {
   } catch {
     return trimmed;
   }
+}
+
+export function readImageFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result || ''));
+      img.onload = () => {
+        const maxSide = 256;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result || ''));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export function getBrowserMeta(
