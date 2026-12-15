@@ -81,6 +81,23 @@ pub fn register_browser_in_windows() -> RegisterResult {
     }
 }
 
+pub fn unregister_browser_in_windows() -> RegisterResult {
+    let exe_path = get_target_exe_for_registration();
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+
+    let _ = hkcu.delete_subkey_all(r"Software\Clients\StartMenuInternet\BrowserPicker");
+    let _ = hkcu.delete_subkey_all(r"Software\Classes\BrowserPickerHTML");
+    if let Ok(reg_apps) = hkcu.open_subkey_with_flags(r"Software\RegisteredApplications", KEY_WRITE) {
+        let _ = reg_apps.delete_value("BrowserPicker");
+    }
+
+    RegisterResult {
+        success: !is_browser_registered_in_windows(),
+        exe_path,
+        error: None,
+    }
+}
+
 pub fn is_browser_registered_in_windows() -> bool {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let cmd_ok = hkcu

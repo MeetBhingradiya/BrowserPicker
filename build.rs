@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-changed=src/icon.ico");
     #[cfg(windows)]
     {
         let mut res = winres::WindowsResource::new();
@@ -8,6 +9,8 @@ fn main() {
         res.set("ProductName", "Browser Picker");
         res.set("FileDescription", "Fast Multi-Browser & Profile Link Picker for Windows");
         res.set("CompanyName", "Meet Bhingradiya");
-        let _ = res.compile();
+        if let Err(e) = res.compile() {
+            panic!("winres failed: {}", e);
+        }
     }
 }

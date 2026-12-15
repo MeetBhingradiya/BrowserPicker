@@ -21,7 +21,7 @@ use crate::updater::{
 use crate::url_cleaner::clean_url;
 use crate::win_reg::{
     is_browser_registered_in_windows, open_windows_default_apps, register_browser_in_windows,
-    spawn_browser_detached,
+    spawn_browser_detached, unregister_browser_in_windows,
 };
 use include_dir::{include_dir, Dir};
 use serde::{Deserialize, Serialize};
@@ -270,6 +270,7 @@ fn init_bridge_script() -> &'static str {
     browseExe: () => invoke('browse-exe'),
     openWindowsDefaultApps: () => post('open-default-apps'),
     registerBrowser: () => invoke('register-browser'),
+    unregisterBrowser: () => invoke('unregister-browser'),
     checkRegistration: () => invoke('check-registration'),
     openInstallUrl: (url) => post('open-install-url', url),
     close: () => post('close-window'),
@@ -489,6 +490,10 @@ fn handle_ipc_message(
             let res = register_browser_in_windows();
             reply_ok(serde_json::to_value(res).unwrap_or(Value::Null));
         }
+        "unregister-browser" => {
+            let res = unregister_browser_in_windows();
+            reply_ok(serde_json::to_value(res).unwrap_or(Value::Null));
+        }
         "check-registration" => {
             let registered = is_browser_registered_in_windows();
             reply_ok(json!({ "registered": registered }));
@@ -598,9 +603,6 @@ fn main() {
     let force_config = args.iter().any(|a| a == "--config" || a == "--manage");
     let raw_url = extract_url_from_args(&args).unwrap_or_default();
     let (cleaned_url, _) = clean_url(&raw_url);
-
-    // Register silently in HKCU when run directly
-    let _ = register_browser_in_windows();
 
     // Check single-instance lock first
     let Some(instance_listener) = try_send_to_existing_instance(&cleaned_url, force_config) else {

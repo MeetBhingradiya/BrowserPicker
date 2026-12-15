@@ -304,7 +304,7 @@ dependencies = [
 
 [[package]]
 name = "browser-picker"
-version = "1.0.6"
+version = "1.0.7"
 dependencies = [
  "arboard",
  "base64",

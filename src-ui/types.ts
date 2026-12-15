@@ -126,6 +126,7 @@ export interface BrowserPickerApi {
   browseExe: () => Promise<string | null>;
   openWindowsDefaultApps: () => void;
   registerBrowser: () => Promise<{ success: boolean; exePath: string; error?: string }>;
+  unregisterBrowser: () => Promise<{ success: boolean; error?: string }>;
   checkRegistration: () => Promise<{ registered: boolean }>;
   openInstallUrl: (url: string) => void;
   close: () => void;

@@ -1019,24 +1019,45 @@ export const ManageView: React.FC<ManageViewProps> = ({
               </div>
 
               <div className="system-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  id="registerBrowserBtn"
-                  className="shadcn-btn shadcn-btn-secondary"
-                  onClick={async () => {
-                    setRegStatus('checking');
-                    const res = await window.api.registerBrowser();
-                    if (res?.success) {
-                      setRegStatus('registered');
-                      showToast('Registered in Windows! Now pick Browser Picker in Default Apps.');
-                    } else {
-                      setRegStatus('unregistered');
-                      showToast('Registration failed — check app logs');
-                    }
-                  }}
-                >
-                  Register as Windows Browser
-                </button>
+                {regStatus === 'registered' ? (
+                  <button
+                    type="button"
+                    id="unregisterBrowserBtn"
+                    className="shadcn-btn shadcn-btn-secondary"
+                    onClick={async () => {
+                      setRegStatus('checking');
+                      const res = await window.api.unregisterBrowser();
+                      if (res?.success) {
+                        setRegStatus('unregistered');
+                        showToast('Unregistered from Windows Registry');
+                      } else {
+                        setRegStatus('registered');
+                        showToast('Unregister failed — check app logs');
+                      }
+                    }}
+                  >
+                    Unregister from Windows
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    id="registerBrowserBtn"
+                    className="shadcn-btn shadcn-btn-secondary"
+                    onClick={async () => {
+                      setRegStatus('checking');
+                      const res = await window.api.registerBrowser();
+                      if (res?.success) {
+                        setRegStatus('registered');
+                        showToast('Registered in Windows! Now pick Browser Picker in Default Apps.');
+                      } else {
+                        setRegStatus('unregistered');
+                        showToast('Registration failed — check app logs');
+                      }
+                    }}
+                  >
+                    Register as Windows Browser
+                  </button>
+                )}
                 <button
                   type="button"
                   id="openDefaultAppsBtn"
