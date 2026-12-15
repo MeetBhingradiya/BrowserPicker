@@ -5,6 +5,7 @@ import type {
   InstalledBrowser,
   ManageTab,
   ProfileItem,
+  UpdateInfo,
 } from '../types';
 
 interface ManageViewProps {
@@ -18,6 +19,13 @@ interface ManageViewProps {
   onRenameProfile: (profileId: string, newName: string) => Promise<void>;
   onDeleteProfile: (profile: ProfileItem) => Promise<void>;
   showToast: (msg: string) => void;
+  appVersion: string;
+  isInstalledMode: boolean;
+  updateInfo: UpdateInfo | null;
+  checkingUpdate: boolean;
+  installingUpdate: boolean;
+  onCheckForUpdates: () => void;
+  onInstallUpdate: () => void;
 }
 
 export const ManageView: React.FC<ManageViewProps> = ({
@@ -31,6 +39,13 @@ export const ManageView: React.FC<ManageViewProps> = ({
   onRenameProfile,
   onDeleteProfile,
   showToast,
+  appVersion,
+  isInstalledMode,
+  updateInfo,
+  checkingUpdate,
+  installingUpdate,
+  onCheckForUpdates,
+  onInstallUpdate,
 }) => {
   const [activeTab, setActiveTab] = useState<ManageTab>('profilesTab');
   const [cbName, setCbName] = useState('');
@@ -669,6 +684,49 @@ export const ManageView: React.FC<ManageViewProps> = ({
                 >
                   Open Windows Default Apps Settings
                 </button>
+              </div>
+            </div>
+
+            <div className="system-card" style={{ marginTop: '14px' }}>
+              <div className="system-status-row">
+                <div className={`status-indicator ${updateInfo?.hasUpdate ? '' : 'active'}`}></div>
+                <div>
+                  <div className="status-title">
+                    Browser Picker v{appVersion} ({isInstalledMode ? 'Installed' : 'Portable'})
+                  </div>
+                  <div className="status-sub">
+                    {updateInfo?.error
+                      ? `Last check error: ${updateInfo.error}`
+                      : updateInfo?.hasUpdate
+                      ? `New version v${updateInfo.latestVersion} is available on GitHub Releases.`
+                      : 'Automatic updates check GitHub Releases and verify SHA-256 checksums before applying.'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="system-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  id="checkUpdatesBtn"
+                  className="shadcn-btn shadcn-btn-secondary"
+                  disabled={checkingUpdate || installingUpdate}
+                  onClick={onCheckForUpdates}
+                >
+                  {checkingUpdate ? 'Checking...' : 'Check for Updates'}
+                </button>
+                {updateInfo?.hasUpdate && (
+                  <button
+                    type="button"
+                    id="installUpdateBtn"
+                    className="shadcn-btn shadcn-btn-primary"
+                    disabled={installingUpdate}
+                    onClick={onInstallUpdate}
+                  >
+                    {installingUpdate
+                      ? 'Downloading & Verifying...'
+                      : `Download & Install v${updateInfo.latestVersion}`}
+                  </button>
+                )}
               </div>
             </div>
           </div>

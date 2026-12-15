@@ -11,6 +11,7 @@ import type {
   ProfileItem,
   SortMode,
   ThemeMode,
+  UpdateInfo,
 } from './types';
 
 export const App: React.FC = () => {
@@ -32,6 +33,11 @@ export const App: React.FC = () => {
   const [themeMode, setThemeMode] = useState<ThemeMode>('auto');
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState('1.0.0');
+  const [isInstalledMode, setIsInstalledMode] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -63,7 +69,19 @@ export const App: React.FC = () => {
       if (data.installedBrowsers) setInstalledBrowsers(data.installedBrowsers);
       if (data.browserCatalog) setBrowserCatalog(data.browserCatalog);
     });
-  }, []);
+
+    window.api.onUpdateAvailable?.((info) => {
+      setUpdateInfo(info);
+      if (info.hasUpdate) {
+        showToast(`Update v${info.latestVersion} available!`);
+      }
+    });
+
+    window.api.getAppVersion?.().then((res) => {
+      if (res?.version) setAppVersion(res.version);
+      setIsInstalledMode(Boolean(res?.isInstalled));
+    });
+  }, [showToast]);
 
   const refreshData = useCallback(async () => {
     if (!window.api?.refreshData) return;
@@ -198,6 +216,51 @@ export const App: React.FC = () => {
     [showToast]
   );
 
+  const handleCheckForUpdates = useCallback(async () => {
+    if (!window.api?.checkForUpdates || checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const info = await window.api.checkForUpdates();
+      setUpdateInfo(info);
+      if (info.error) {
+        showToast(`Update check failed: ${info.error}`);
+      } else if (info.hasUpdate) {
+        showToast(`Update v${info.latestVersion} available!`);
+      } else {
+        showToast(`You're on the latest version (v${info.currentVersion})`);
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }, [checkingUpdate, showToast]);
+
+  const handleInstallUpdate = useCallback(async () => {
+    if (!window.api?.installUpdate || !updateInfo?.downloadUrl || !updateInfo?.assetName || installingUpdate) {
+      if (updateInfo?.releaseUrl) {
+        window.api?.openInstallUrl(updateInfo.releaseUrl);
+      }
+      return;
+    }
+    setInstallingUpdate(true);
+    showToast(`Downloading v${updateInfo.latestVersion} & verifying SHA-256...`);
+    try {
+      const res = await window.api.installUpdate(
+        updateInfo.downloadUrl,
+        updateInfo.assetName,
+        updateInfo.sha256
+      );
+      if (!res?.success) {
+        showToast(`Update failed: ${res?.error || 'Unknown error'}`);
+        setInstallingUpdate(false);
+      } else {
+        showToast('Applying update & restarting...');
+      }
+    } catch (e) {
+      showToast(`Update failed: ${String(e)}`);
+      setInstallingUpdate(false);
+    }
+  }, [updateInfo, installingUpdate, showToast]);
+
   const handleToggleTheme = useCallback(() => {
     const root = document.documentElement;
     setThemeMode((prev) => {
@@ -306,6 +369,9 @@ export const App: React.FC = () => {
         themeMode={themeMode}
         onToggleTheme={handleToggleTheme}
         onClose={() => window.api?.close()}
+        updateInfo={updateInfo}
+        installingUpdate={installingUpdate}
+        onInstallUpdate={handleInstallUpdate}
       />
 
       <PickerView
@@ -344,6 +410,13 @@ export const App: React.FC = () => {
         onRenameProfile={handleRenameProfile}
         onDeleteProfile={handleDeleteProfile}
         showToast={showToast}
+        appVersion={appVersion}
+        isInstalledMode={isInstalledMode}
+        updateInfo={updateInfo}
+        checkingUpdate={checkingUpdate}
+        installingUpdate={installingUpdate}
+        onCheckForUpdates={handleCheckForUpdates}
+        onInstallUpdate={handleInstallUpdate}
       />
 
       <CreateProfileModal

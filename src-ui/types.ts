@@ -87,9 +87,23 @@ export interface ProfilesUpdatedData {
   browserCatalog?: BrowserCatalogItem[];
 }
 
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  isInstalled: boolean;
+  assetName?: string | null;
+  downloadUrl?: string | null;
+  sha256?: string | null;
+  releaseUrl: string;
+  releaseNotes: string;
+  error?: string | null;
+}
+
 export interface BrowserPickerApi {
   onInitData: (cb: (data: InitData) => void) => void;
   onProfilesUpdated: (cb: (data: ProfilesUpdatedData) => void) => void;
+  onUpdateAvailable: (cb: (info: UpdateInfo) => void) => void;
   refreshData: () => Promise<{
     profiles: ProfileItem[];
     installedBrowsers: InstalledBrowser[];
@@ -112,6 +126,13 @@ export interface BrowserPickerApi {
   openInstallUrl: (url: string) => void;
   close: () => void;
   copyToClipboard: (text: string) => void;
+  getAppVersion: () => Promise<{ version: string; isInstalled: boolean }>;
+  checkForUpdates: () => Promise<UpdateInfo>;
+  installUpdate: (
+    downloadUrl: string,
+    assetName: string,
+    sha256?: string | null
+  ) => Promise<{ success: boolean; mode?: string; error?: string }>;
 }
 
 declare global {

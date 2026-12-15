@@ -1,43 +1,35 @@
 # Browser Picker
 
-A fast, lightweight native Windows link & browser profile picker built with **Rust** (`tao` + `wry` / WebView2) and **React 19 + TypeScript**.
+**Fast, lightweight native Windows browser & profile picker, URL router, and default browser chooser** built with **Rust** (`tao` + `wry` / WebView2) and **React 19 + TypeScript**.
 
-Designed to replace heavy Electron pickers — compiles to a **~2 MB** standalone binary using **~6–7 MB private RAM** while automatically discovering your installed browsers and profiles.
+Designed as a tiny, ultra-fast alternative to Electron browser pickers — compiles to a **~2 MB** standalone executable using **~6–7 MB private RAM** while automatically discovering your installed browsers and user profiles across Windows 10 & Windows 11.
+
+![Browser Picker UI](docs/screenshots/picker-dark.jpg)
 
 ## Features
 
-- **Multi-Browser & Profile Discovery** — Automatically detects profiles (names, emails, avatars) across Chrome, Microsoft Edge, Brave, Vivaldi, Opera, Opera GX, Arc, Firefox, Tor, Zen, and custom/portable `.exe` browsers.
+- **Multi-Browser & Profile Discovery** — Automatically detects profiles (names, emails, avatars) across Google Chrome, Microsoft Edge, Brave, Vivaldi, Opera, Opera GX, Arc, Mozilla Firefox, Tor, Zen, and custom/portable `.exe` browsers.
 - **Keyboard-First Picker** — Navigate with `↑ ↓ ← →`, launch with `Enter` or `1–9`, copy URL with `C`, dismiss with `Esc`.
 - **URL Tracker Stripping** — Clean `utm_*`, `fbclid`, `gclid`, and other tracking parameters before opening links.
 - **Auto-Routing Rules** — Match domains or wildcards (e.g. `*github.com*`) to open directly in a specific browser profile without showing the picker.
 - **Profile Management** — Hide unused profiles, create new profiles, rename or delete profiles inline, and register Browser Picker as a Windows `StartMenuInternet` default browser.
+- **GitHub Releases Auto-Updater** — Checks for updates in the background and verifies SHA-256 checksums before applying (supports both Portable & Installed setups).
 - **Theme Support** — System Auto, Dark, and Light modes.
 
 ## Tech Stack
 
-- **Backend / Native Shell:** Rust (`tao`, `wry`, `winreg`, `serde`, `include_dir`)
+- **Backend / Native Shell:** Rust (`tao`, `wry`, `winreg`, `serde`, `include_dir`, `rfd`)
 - **Frontend:** React 19, TypeScript, CSS design tokens
 - **Bundler / Tooling:** Bun (`bun build`)
-
-## Project Structure
-
-```text
-BrowserPicker/
-├── src-rust/          # Native Windows shell, browser/profile discovery, URL cleaner, registry integration
-├── src-ui/            # React 19 + TypeScript UI components
-│   └── components/    # TitleBar, PickerView, ManageView, CreateProfileModal
-├── src/               # Embedded web assets (index.html, style.css, bundled renderer.js, icons)
-├── build.rs           # Windows icon & version resource embedding
-├── Cargo.toml         # Rust manifest
-└── package.json       # Bun / React UI scripts
-```
 
 ## Download & Install
 
 Grab the latest release from [GitHub Releases](../../releases):
 
-- **Portable (`BrowserPicker-vX.Y.Z-portable-x64.exe`)** — Single-file executable (~2 MB). Run directly on any Windows 10/11 machine with zero installation.
+- **Portable (`BrowserPicker-vX.Y.Z-portable-x64.exe`)** — Single-file executable (~2 MB). Run directly on Windows 10/11 with zero installation.
 - **Installer (`BrowserPicker-vX.Y.Z-setup-x64.exe`)** — Full Windows installer with Start Menu & optional Desktop shortcuts, `StartMenuInternet` browser registration, and a clean Windows **Uninstaller** in *Apps & Features*.
+
+> **Windows 10 Note:** Windows 11 includes Microsoft Edge WebView2 by default. On Windows 10, if WebView2 isn't installed yet, install the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 
 ### Verify Download Integrity & Provenance
 
@@ -51,12 +43,27 @@ Get-FileHash .\BrowserPicker-v1.0.0-portable-x64.exe -Algorithm SHA256
 gh attestation verify .\BrowserPicker-v1.0.0-portable-x64.exe --owner MeetBhingradiya
 ```
 
+## Project Structure
+
+```text
+BrowserPicker/
+├── src-rust/          # Native Windows shell, discovery, URL cleaner, registry & auto-updater
+├── src-ui/            # React 19 + TypeScript UI components
+│   └── components/    # TitleBar, PickerView, ManageView, CreateProfileModal
+├── src/               # Embedded web assets (index.html, style.css, bundled renderer.js, icons)
+├── installer/         # Inno Setup 6 Windows installer & uninstaller script
+├── docs/screenshots/  # Showcase screenshots
+├── build.rs           # Windows icon & version resource embedding
+├── Cargo.toml         # Rust manifest
+└── package.json       # Bun / React UI scripts
+```
+
 ## Build from Source (Windows)
 
 ### Prerequisites
 - [Rust](https://rustup.rs/) (MSVC toolchain)
 - [Bun](https://bun.sh/)
-- Microsoft Edge WebView2 Runtime (pre-installed on Windows 10/11)
+- Microsoft Edge WebView2 Runtime
 
 ### Steps
 
@@ -93,6 +100,10 @@ Pushing a version tag (`v*`) triggers [`.github/workflows/release.yml`](.github/
 
 > **Optional Authenticode Signing:** Add `WINDOWS_PFX_BASE64` and `WINDOWS_PFX_PASSWORD` to your repository's *Actions secrets* to automatically sign both `.exe` artifacts with `signtool.exe` before checksums and release upload.
 
+## Keywords & Topics
+
+`windows-browser-picker` · `browser-selector` · `default-browser` · `chrome-profile-switcher` · `edge-profile-picker` · `multi-browser` · `url-router` · `utm-cleaner` · `rust` · `webview2` · `react` · `windows-10` · `windows-11`
+
 ## License
 
-MIT
+Licensed under the [MIT License](LICENSE). Provided **"AS IS"**, without warranty of any kind — see [LICENSE](LICENSE) for details.

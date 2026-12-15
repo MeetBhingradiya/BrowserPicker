@@ -3,6 +3,7 @@
 mod browser_manager;
 mod config;
 mod discovery;
+mod updater;
 mod url_cleaner;
 mod win_reg;
 
@@ -13,6 +14,9 @@ use crate::config::{load_config, save_config, AppConfig, CustomCreatedProfile};
 use crate::discovery::{
     discover_all_profiles, discover_browser_catalog, discover_installed_browsers, InstalledBrowser,
     ProfileItem,
+};
+use crate::updater::{
+    check_for_updates, current_version, download_and_apply_update, is_installed_mode, UpdateInfo,
 };
 use crate::url_cleaner::clean_url;
 use crate::win_reg::{
@@ -30,7 +34,7 @@ use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::window::{Icon, Window, WindowBuilder};
 use wry::http::{header::CONTENT_TYPE, Response};
-use wry::{WebView, WebViewBuilder};
+use wry::{WebContext, WebView, WebViewBuilder};
 
 static SRC_ASSETS: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/src");
 const SINGLE_INSTANCE_ADDR: &str = "127.0.0.1:49271";
@@ -39,6 +43,9 @@ const SINGLE_INSTANCE_ADDR: &str = "127.0.0.1:49271";
 enum UserEvent {
     IncomingUrl { url: String, force_config: bool },
     IpcMessage(String),
+    UpdateChecked(UpdateInfo),
+    UpdateCheckReply { req_id: u64, info: UpdateInfo },
+    InstallUpdateReply { req_id: u64, result: Result<String, String> },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -56,6 +63,7 @@ struct AppState {
     start_in_config: bool,
     last_signature: String,
     ui_ready: bool,
+    pending_update: Option<UpdateInfo>,
 }
 
 impl AppState {
@@ -202,7 +210,7 @@ fn init_bridge_script() -> &'static str {
     r#"
 (() => {
   if (window.api) return;
-  const listeners = { 'init-data': [], 'profiles-updated': [] };
+  const listeners = { 'init-data': [], 'profiles-updated': [], 'update-available': [] };
   const pending = new Map();
   let nextReqId = 1;
 
@@ -236,6 +244,7 @@ fn init_bridge_script() -> &'static str {
   window.api = {
     onInitData: (cb) => { listeners['init-data'].push(cb); },
     onProfilesUpdated: (cb) => { listeners['profiles-updated'].push(cb); },
+    onUpdateAvailable: (cb) => { listeners['update-available'].push(cb); },
     refreshData: () => invoke('refresh-data'),
     launchProfile: (profileId, url) => post('launch-profile', { profileId, url }),
     saveConfig: (config) => post('save-config', config),
@@ -248,6 +257,9 @@ fn init_bridge_script() -> &'static str {
     openInstallUrl: (url) => post('open-install-url', url),
     close: () => post('close-window'),
     copyToClipboard: (text) => post('copy-clipboard', text),
+    getAppVersion: () => invoke('get-app-version'),
+    checkForUpdates: () => invoke('check-for-updates'),
+    installUpdate: (downloadUrl, assetName, sha256) => invoke('install-update', { downloadUrl, assetName, sha256 }),
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -269,7 +281,13 @@ fn init_bridge_script() -> &'static str {
 "#
 }
 
-fn handle_ipc_message(raw: &str, state: &mut AppState, window: &Window, webview: &WebView) {
+fn handle_ipc_message(
+    raw: &str,
+    state: &mut AppState,
+    window: &Window,
+    webview: &WebView,
+    proxy: &EventLoopProxy<UserEvent>,
+) {
     let Ok(msg) = serde_json::from_str::<Value>(raw) else {
         return;
     };
@@ -295,6 +313,11 @@ fn handle_ipc_message(raw: &str, state: &mut AppState, window: &Window, webview:
                 obj.insert("startInConfig".to_string(), json!(state.start_in_config));
             }
             push_event_to_webview(webview, "init-data", &data);
+            if let Some(ref update_info) = state.pending_update {
+                if let Ok(val) = serde_json::to_value(update_info) {
+                    push_event_to_webview(webview, "update-available", &val);
+                }
+            }
         }
         "drag-window" => {
             let _ = window.drag_window();
@@ -444,11 +467,83 @@ fn handle_ipc_message(raw: &str, state: &mut AppState, window: &Window, webview:
                 }
             }
         }
+        "get-app-version" => {
+            reply_ok(json!({
+                "version": current_version(),
+                "isInstalled": is_installed_mode()
+            }));
+        }
+        "check-for-updates" => {
+            if let Some(id) = req_id {
+                let p = proxy.clone();
+                std::thread::spawn(move || {
+                    let info = check_for_updates();
+                    let _ = p.send_event(UserEvent::UpdateCheckReply { req_id: id, info });
+                });
+            }
+        }
+        "install-update" => {
+            if let Some(id) = req_id {
+                let download_url = payload
+                    .get("downloadUrl")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let asset_name = payload
+                    .get("assetName")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let sha256 = payload
+                    .get("sha256")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
+                let p = proxy.clone();
+                std::thread::spawn(move || {
+                    let result = download_and_apply_update(
+                        &download_url,
+                        &asset_name,
+                        sha256.as_deref(),
+                    );
+                    let _ = p.send_event(UserEvent::InstallUpdateReply { req_id: id, result });
+                });
+            }
+        }
         _ => {}
     }
 }
 
+fn show_fatal_error(title: &str, message: &str) {
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let dir = Path::new(&local).join("BrowserPicker");
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("crash.log"), format!("{}: {}\n", title, message));
+    }
+    let _ = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(message)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+}
+
+fn webview_user_data_dir() -> std::path::PathBuf {
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let dir = Path::new(&local).join("BrowserPicker").join("WebView2");
+        if std::fs::create_dir_all(&dir).is_ok() {
+            return dir;
+        }
+    }
+    let dir = std::env::temp_dir().join("BrowserPicker-WebView2");
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
 fn main() {
+    std::panic::set_hook(Box::new(|info| {
+        show_fatal_error("Browser Picker Error", &info.to_string());
+    }));
+
     let args: Vec<String> = std::env::args().collect();
     let force_config = args.iter().any(|a| a == "--config" || a == "--manage");
     let raw_url = extract_url_from_args(&args).unwrap_or_default();
@@ -471,6 +566,7 @@ fn main() {
         start_in_config: force_config,
         last_signature: String::new(),
         ui_ready: false,
+        pending_update: None,
     };
 
     if !force_config && !cleaned_url.is_empty() {
@@ -486,6 +582,17 @@ fn main() {
     let proxy = event_loop.create_proxy();
 
     start_instance_listener(instance_listener, proxy.clone());
+
+    {
+        let update_proxy = proxy.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            let info = check_for_updates();
+            if info.has_update {
+                let _ = update_proxy.send_event(UserEvent::UpdateChecked(info));
+            }
+        });
+    }
 
     let window = WindowBuilder::new()
         .with_title("Browser Picker")
@@ -507,7 +614,8 @@ fn main() {
     }
 
     let ipc_proxy = proxy.clone();
-    let webview = WebViewBuilder::new()
+    let mut web_context = WebContext::new(Some(webview_user_data_dir()));
+    let webview = match WebViewBuilder::with_web_context(&mut web_context)
         .with_custom_protocol("app".to_string(), |_webview_id, request| {
             let req_path = request.uri().path().trim_start_matches('/');
             let file_path = if req_path.is_empty() { "index.html" } else { req_path };
@@ -531,7 +639,19 @@ fn main() {
         })
         .with_url("app://localhost/index.html")
         .build(&window)
-        .expect("Failed to create WebView2");
+    {
+        Ok(wv) => wv,
+        Err(err) => {
+            show_fatal_error(
+                "WebView2 Runtime Required",
+                &format!(
+                    "Browser Picker could not initialize Microsoft Edge WebView2 ({}).\n\nOn Windows 10, please install the Microsoft Edge WebView2 Evergreen Runtime from:\nhttps://developer.microsoft.com/en-us/microsoft-edge/webview2/",
+                    err
+                ),
+            );
+            return;
+        }
+    };
 
     let mut state = initial_state;
 
@@ -561,7 +681,42 @@ fn main() {
                 }
             }
             Event::UserEvent(UserEvent::IpcMessage(raw)) => {
-                handle_ipc_message(&raw, &mut state, &window, &webview);
+                handle_ipc_message(&raw, &mut state, &window, &webview, &proxy);
+            }
+            Event::UserEvent(UserEvent::UpdateChecked(info)) => {
+                state.pending_update = Some(info.clone());
+                if state.ui_ready {
+                    if let Ok(val) = serde_json::to_value(&info) {
+                        push_event_to_webview(&webview, "update-available", &val);
+                    }
+                }
+            }
+            Event::UserEvent(UserEvent::UpdateCheckReply { req_id, info }) => {
+                if info.has_update {
+                    state.pending_update = Some(info.clone());
+                }
+                if let Ok(s) = serde_json::to_string(&info) {
+                    let _ = webview.evaluate_script(&format!("window.__bpResolve({}, true, {});", req_id, s));
+                }
+            }
+            Event::UserEvent(UserEvent::InstallUpdateReply { req_id, result }) => {
+                match result {
+                    Ok(mode) => {
+                        if let Ok(s) = serde_json::to_string(&json!({ "success": true, "mode": mode })) {
+                            let _ = webview.evaluate_script(&format!("window.__bpResolve({}, true, {});", req_id, s));
+                        }
+                        window.set_visible(false);
+                        std::thread::spawn(|| {
+                            std::thread::sleep(std::time::Duration::from_millis(250));
+                            std::process::exit(0);
+                        });
+                    }
+                    Err(err) => {
+                        if let Ok(s) = serde_json::to_string(&json!({ "success": false, "error": err })) {
+                            let _ = webview.evaluate_script(&format!("window.__bpResolve({}, true, {});", req_id, s));
+                        }
+                    }
+                }
             }
             Event::UserEvent(UserEvent::IncomingUrl { url, force_config }) => {
                 state.config = load_config();

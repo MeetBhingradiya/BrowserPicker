@@ -1,5 +1,5 @@
 import React from 'react';
-import type { AppMode, ThemeMode } from '../types';
+import type { AppMode, ThemeMode, UpdateInfo } from '../types';
 
 interface TitleBarProps {
   mode: AppMode;
@@ -7,6 +7,9 @@ interface TitleBarProps {
   themeMode: ThemeMode;
   onToggleTheme: () => void;
   onClose: () => void;
+  updateInfo?: UpdateInfo | null;
+  installingUpdate?: boolean;
+  onInstallUpdate?: () => void;
 }
 
 export const TitleBar: React.FC<TitleBarProps> = ({
@@ -15,6 +18,9 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   themeMode,
   onToggleTheme,
   onClose,
+  updateInfo,
+  installingUpdate,
+  onInstallUpdate,
 }) => {
   const themeTitle =
     themeMode === 'auto'
@@ -90,6 +96,18 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       </div>
 
       <div className="window-controls">
+        {updateInfo?.hasUpdate && (
+          <button
+            type="button"
+            className="shadcn-btn shadcn-btn-primary"
+            style={{ height: '24px', padding: '0 8px', fontSize: '11px' }}
+            disabled={installingUpdate}
+            title={`Update to v${updateInfo.latestVersion}`}
+            onClick={onInstallUpdate}
+          >
+            {installingUpdate ? 'Updating...' : `Update v${updateInfo.latestVersion}`}
+          </button>
+        )}
         <button
           id="themeToggleBtn"
           type="button"

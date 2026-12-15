@@ -1,21 +1,21 @@
 {
-  "name": "browser-picker",
-  "version": "1.0.0",
-  "description": "Fast Native Multi-Browser & Profile Link Picker for Windows (Rust + WebView2 + React)",
-  "author": "Meet Bhingradiya",
-  "scripts": {
-    "build": "bun build src-ui/main.tsx --outfile src/renderer.js --minify --target browser",
-    "typecheck": "bunx tsc --noEmit",
-    "start": "BrowserPicker.exe --config"
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
-  "devDependencies": {
-    "@types/bun": "^1.4.5",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2"
-  }
+    "name": "browser-picker",
+    "version": "1.0.1",
+    "description": "Fast Native Multi-Browser & Profile Link Picker for Windows (Rust + WebView2 + React)",
+    "author": "Meet Bhingradiya",
+    "scripts": {
+        "build": "bun build src-ui/main.tsx --outfile src/renderer.js --minify --target browser",
+        "typecheck": "bunx tsc --noEmit",
+        "start": "BrowserPicker.exe --config"
+    },
+    "dependencies": {
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
+    },
+    "devDependencies": {
+        "@types/bun": "^1.4.5",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
+        "typescript": "^7.0.2"
+    }
 }
