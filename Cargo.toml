@@ -1,6 +1,6 @@
 [package]
 name = "browser-picker"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2021"
 description = "Fast Native Rust Multi-Browser & Profile Link Picker for Windows"
 authors = ["Meet Bhingradiya"]

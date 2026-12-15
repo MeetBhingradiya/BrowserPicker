@@ -55,6 +55,8 @@ export const ManageView: React.FC<ManageViewProps> = ({
   const [newRuleProfile, setNewRuleProfile] = useState('');
   const [cbTypeOpen, setCbTypeOpen] = useState(false);
   const [ruleProfileOpen, setRuleProfileOpen] = useState(false);
+  const [visibilityView, setVisibilityView] = useState<'list' | 'grid'>('list');
+  const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
 
   useEffect(() => {
     const closeMenus = () => {
@@ -72,6 +74,46 @@ export const ManageView: React.FC<ManageViewProps> = ({
   }, [allProfiles, newRuleProfile]);
 
   const hiddenSet = new Set(appConfig.hiddenProfileIds || []);
+  const selectedSet = new Set(selectedProfileIds);
+  const visibleProfileCount = allProfiles.filter((p) => !hiddenSet.has(p.id)).length;
+  const allSelected =
+    allProfiles.length > 0 && allProfiles.every((p) => selectedSet.has(p.id));
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedProfileIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = (checked: boolean) => {
+    setSelectedProfileIds(checked ? allProfiles.map((p) => p.id) : []);
+  };
+
+  const handleShowAll = () => {
+    onSaveConfig({ ...appConfig, hiddenProfileIds: [] });
+    showToast('All profiles shown');
+  };
+
+  const handleHideAll = () => {
+    onSaveConfig({ ...appConfig, hiddenProfileIds: allProfiles.map((p) => p.id) });
+    showToast('All profiles hidden');
+  };
+
+  const handleShowSelected = () => {
+    if (selectedProfileIds.length === 0) return;
+    const nextHidden = (appConfig.hiddenProfileIds || []).filter((id) => !selectedSet.has(id));
+    onSaveConfig({ ...appConfig, hiddenProfileIds: nextHidden });
+    showToast(`Shown ${selectedProfileIds.length} selected profile(s)`);
+    setSelectedProfileIds([]);
+  };
+
+  const handleHideSelected = () => {
+    if (selectedProfileIds.length === 0) return;
+    const nextHidden = [...new Set([...(appConfig.hiddenProfileIds || []), ...selectedProfileIds])];
+    onSaveConfig({ ...appConfig, hiddenProfileIds: nextHidden });
+    showToast(`Hidden ${selectedProfileIds.length} selected profile(s)`);
+    setSelectedProfileIds([]);
+  };
 
   const catalog: BrowserCatalogItem[] =
     browserCatalog.length > 0
@@ -260,20 +302,121 @@ export const ManageView: React.FC<ManageViewProps> = ({
                 to keep your picker ultra-focused.
               </p>
             </div>
-            <div className="profile-toggle-list" id="profileToggleList">
+
+            <div className="visibility-toolbar">
+              <div className="visibility-toolbar-left">
+                <label className="visibility-select-all" title="Select all profiles">
+                  <input
+                    type="checkbox"
+                    className="visibility-checkbox"
+                    checked={allSelected}
+                    onChange={(e) => toggleSelectAll(e.target.checked)}
+                  />
+                  <span className="visibility-count-text">
+                    {selectedProfileIds.length > 0
+                      ? `${selectedProfileIds.length} selected`
+                      : `${visibleProfileCount}/${allProfiles.length} visible`}
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  className="shadcn-btn shadcn-btn-secondary visibility-btn"
+                  onClick={handleShowAll}
+                >
+                  Show All
+                </button>
+                <button
+                  type="button"
+                  className="shadcn-btn shadcn-btn-secondary visibility-btn"
+                  onClick={handleHideAll}
+                >
+                  Hide All
+                </button>
+
+                {selectedProfileIds.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      className="shadcn-btn shadcn-btn-primary visibility-btn"
+                      onClick={handleShowSelected}
+                    >
+                      Show Selected ({selectedProfileIds.length})
+                    </button>
+                    <button
+                      type="button"
+                      className="shadcn-btn shadcn-btn-secondary visibility-btn"
+                      onClick={handleHideSelected}
+                    >
+                      Hide Selected ({selectedProfileIds.length})
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div className="view-mode-toggle" role="group" aria-label="View mode">
+                <button
+                  type="button"
+                  className={`view-mode-btn ${visibilityView === 'list' ? 'active' : ''}`}
+                  title="List View"
+                  onClick={() => setVisibilityView('list')}
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                    <line x1="8" y1="6" x2="21" y2="6" />
+                    <line x1="8" y1="12" x2="21" y2="12" />
+                    <line x1="8" y1="18" x2="21" y2="18" />
+                    <line x1="3" y1="6" x2="3.01" y2="6" />
+                    <line x1="3" y1="12" x2="3.01" y2="12" />
+                    <line x1="3" y1="18" x2="3.01" y2="18" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={`view-mode-btn ${visibilityView === 'grid' ? 'active' : ''}`}
+                  title="Grid View"
+                  onClick={() => setVisibilityView('grid')}
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="14" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div
+              className={visibilityView === 'grid' ? 'profile-toggle-grid' : 'profile-toggle-list'}
+              id="profileToggleList"
+            >
               {allProfiles.map((p) => {
                 const isVisible = !hiddenSet.has(p.id);
+                const isSelected = selectedSet.has(p.id);
                 return (
-                  <div key={p.id} className="toggle-item">
+                  <div
+                    key={p.id}
+                    className={`toggle-item ${isSelected ? 'selected' : ''}`}
+                  >
                     <div className="toggle-profile-info">
-                      {p.avatarBase64 ? (
-                        <img className="toggle-avatar" src={p.avatarBase64} alt={p.nickname} />
-                      ) : (
-                        <div className="toggle-initials" style={{ backgroundColor: p.initialColor }}>
-                          {p.initials}
-                        </div>
-                      )}
-                      <div>
+                      <input
+                        type="checkbox"
+                        className="visibility-checkbox"
+                        checked={isSelected}
+                        title={`Select ${p.nickname}`}
+                        onChange={() => toggleSelectOne(p.id)}
+                      />
+                      <div className="toggle-avatar-wrap">
+                        {p.avatarBase64 ? (
+                          <img className="toggle-avatar" src={p.avatarBase64} alt={p.nickname} />
+                        ) : (
+                          <div className="toggle-initials" style={{ backgroundColor: p.initialColor }}>
+                            {p.initials}
+                          </div>
+                        )}
+                        <img src={p.badgePng} className="toggle-browser-badge" alt={p.browserName} />
+                      </div>
+                      <div className="toggle-text-wrap">
                         <div className="toggle-name">{p.nickname}</div>
                         <div className="toggle-sub">
                           {p.browserName} • {p.displayName || p.email || 'Profile'}
