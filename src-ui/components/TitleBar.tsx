@@ -34,19 +34,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   return (
     <div className="window-drag-region">
       <div className="brand-title" title="Browser Picker">
-        <svg
-          className="brand-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="2" y1="12" x2="22" y2="12" />
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-        </svg>
+        <img
+          src="icon.png"
+          alt="Browser Picker"
+          style={{ width: '20px', height: '20px', borderRadius: '50%', display: 'block' }}
+        />
       </div>
 
       <div className="mode-tabs">

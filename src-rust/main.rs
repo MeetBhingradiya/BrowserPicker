@@ -157,11 +157,25 @@ fn start_instance_listener(listener: TcpListener, proxy: EventLoopProxy<UserEven
 }
 
 fn load_window_icon() -> Option<Icon> {
-    if let Some(f) = SRC_ASSETS.get_file("icon.png") {
-        // Fallback: tao Icon from RGBA not needed if winres embeds icon.ico, return None cleanly
-        let _ = f;
-    }
-    None
+    let f = SRC_ASSETS.get_file("icon.png")?;
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(f.contents()));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().ok()?;
+    let mut buf = vec![0u8; reader.output_buffer_size()?];
+    let info = reader.next_frame(&mut buf).ok()?;
+    let bytes = &buf[..info.buffer_size()];
+    let rgba = match info.color_type {
+        png::ColorType::Rgba => bytes.to_vec(),
+        png::ColorType::Rgb => {
+            let mut out = Vec::with_capacity((bytes.len() / 3) * 4);
+            for chunk in bytes.chunks_exact(3) {
+                out.extend_from_slice(&[chunk[0], chunk[1], chunk[2], 255]);
+            }
+            out
+        }
+        _ => return None,
+    };
+    Icon::from_rgba(rgba, info.width, info.height).ok()
 }
 
 fn mime_for_path(p: &str) -> &'static str {

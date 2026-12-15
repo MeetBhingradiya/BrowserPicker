@@ -304,12 +304,13 @@ dependencies = [
 
 [[package]]
 name = "browser-picker"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "arboard",
  "base64",
  "include_dir",
  "percent-encoding",
+ "png",
  "rfd",
  "serde",
  "serde_json",
