@@ -183,6 +183,17 @@ export const App: React.FC = () => {
     [showToast]
   );
 
+  const handleHideProfile = useCallback(
+    (p: ProfileItem) => {
+      const nextHidden = [...new Set([...(appConfig.hiddenProfileIds || []), p.id])];
+      const nextConfig = { ...appConfig, hiddenProfileIds: nextHidden };
+      setAppConfig(nextConfig);
+      window.api?.saveConfig(nextConfig);
+      showToast(`"${p.nickname}" hidden (re-enable in Settings)`);
+    },
+    [appConfig, showToast]
+  );
+
   const handleDeleteProfile = useCallback(
     async (p: ProfileItem) => {
       if (!confirm(`Delete profile "${p.nickname}" from ${p.browserName} and BrowserPicker?`)) {
@@ -393,6 +404,7 @@ export const App: React.FC = () => {
         onSelectIndex={setSelectedIndex}
         onLaunchProfile={handleLaunchProfile}
         onRenameProfile={handleRenameProfile}
+        onHideProfile={handleHideProfile}
         onDeleteProfile={handleDeleteProfile}
         onOpenCreateModal={() => setCreateModalOpen(true)}
         onCopyUrl={handleCopyUrl}

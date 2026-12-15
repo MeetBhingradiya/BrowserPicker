@@ -53,6 +53,17 @@ export const ManageView: React.FC<ManageViewProps> = ({
   const [cbExe, setCbExe] = useState('');
   const [newRulePattern, setNewRulePattern] = useState('');
   const [newRuleProfile, setNewRuleProfile] = useState('');
+  const [cbTypeOpen, setCbTypeOpen] = useState(false);
+  const [ruleProfileOpen, setRuleProfileOpen] = useState(false);
+
+  useEffect(() => {
+    const closeMenus = () => {
+      setCbTypeOpen(false);
+      setRuleProfileOpen(false);
+    };
+    document.addEventListener('click', closeMenus);
+    return () => document.removeEventListener('click', closeMenus);
+  }, []);
 
   useEffect(() => {
     if (allProfiles.length > 0 && !allProfiles.some((p) => p.id === newRuleProfile)) {
@@ -475,20 +486,85 @@ export const ManageView: React.FC<ManageViewProps> = ({
                     value={cbName}
                     onChange={(e) => setCbName(e.target.value)}
                   />
-                  <select
-                    id="cbType"
-                    className="shadcn-input"
-                    style={{ maxWidth: '140px' }}
-                    value={cbType}
-                    onChange={(e) => setCbType(e.target.value)}
+                  <div
+                    className={`custom-select cb-type-select ${cbTypeOpen ? 'open' : ''}`}
+                    style={{ width: '165px', flexShrink: 0 }}
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <option value="brave">Brave</option>
-                    <option value="vivaldi">Vivaldi</option>
-                    <option value="opera">Opera</option>
-                    <option value="arc">Arc</option>
-                    <option value="firefox">Firefox</option>
-                    <option value="other">Other</option>
-                  </select>
+                    {(() => {
+                      const cbOptions = [
+                        { value: 'brave', label: 'Brave' },
+                        { value: 'vivaldi', label: 'Vivaldi' },
+                        { value: 'opera', label: 'Opera' },
+                        { value: 'arc', label: 'Arc' },
+                        { value: 'firefox', label: 'Firefox' },
+                        { value: 'other', label: 'Other' },
+                      ];
+                      const getIcon = (val: string) =>
+                        browserCatalog.find((b) => b.browserType === val)?.badgePng ||
+                        (val === 'other' ? '' : `icons/${val}.png`);
+                      const activeOpt = cbOptions.find((o) => o.value === cbType) || cbOptions[0]!;
+                      const activeIcon = getIcon(activeOpt.value);
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            id="cbType"
+                            className="custom-select-trigger"
+                            onClick={() => {
+                              setRuleProfileOpen(false);
+                              setCbTypeOpen((prev) => !prev);
+                            }}
+                          >
+                            <div className="custom-select-value">
+                              {activeIcon ? (
+                                <img src={activeIcon} className="select-item-icon" alt={activeOpt.label} />
+                              ) : (
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <circle cx="12" cy="12" r="10" />
+                                  <line x1="2" y1="12" x2="22" y2="12" />
+                                </svg>
+                              )}
+                              <span>{activeOpt.label}</span>
+                            </div>
+                            <svg className="select-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="m6 9 6 6 6-6" />
+                            </svg>
+                          </button>
+                          <div className="custom-select-menu">
+                            {cbOptions.map((opt) => {
+                              const icon = getIcon(opt.value);
+                              return (
+                                <div
+                                  key={opt.value}
+                                  className={`custom-select-option ${cbType === opt.value ? 'selected' : ''}`}
+                                  onClick={() => {
+                                    setCbType(opt.value);
+                                    setCbTypeOpen(false);
+                                  }}
+                                >
+                                  <div className="select-option-content">
+                                    {icon ? (
+                                      <img src={icon} className="select-item-icon" alt={opt.label} />
+                                    ) : (
+                                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <line x1="2" y1="12" x2="22" y2="12" />
+                                      </svg>
+                                    )}
+                                    <span>{opt.label}</span>
+                                  </div>
+                                  <svg className="check-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                    <polyline points="20 6 9 17 4 12" />
+                                  </svg>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <input
@@ -581,18 +657,104 @@ export const ManageView: React.FC<ManageViewProps> = ({
                   value={newRulePattern}
                   onChange={(e) => setNewRulePattern(e.target.value)}
                 />
-                <select
-                  id="newRuleProfile"
-                  className="shadcn-input"
-                  value={newRuleProfile}
-                  onChange={(e) => setNewRuleProfile(e.target.value)}
+                <div
+                  className={`custom-select rule-select-custom ${ruleProfileOpen ? 'open' : ''}`}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  {allProfiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.browserName} — {p.nickname}
-                    </option>
-                  ))}
-                </select>
+                  {(() => {
+                    const selectedProf =
+                      allProfiles.find((p) => p.id === newRuleProfile) || allProfiles[0];
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          id="newRuleProfile"
+                          className="custom-select-trigger"
+                          onClick={() => {
+                            setCbTypeOpen(false);
+                            setRuleProfileOpen((prev) => !prev);
+                          }}
+                        >
+                          <div className="custom-select-value">
+                            {selectedProf ? (
+                              <>
+                                <img
+                                  src={selectedProf.badgePng}
+                                  className="select-item-icon"
+                                  alt={selectedProf.browserName}
+                                />
+                                {selectedProf.avatarBase64 ? (
+                                  <img
+                                    src={selectedProf.avatarBase64}
+                                    className="select-profile-avatar"
+                                    alt={selectedProf.nickname}
+                                  />
+                                ) : (
+                                  <span
+                                    className="select-profile-initials"
+                                    style={{ backgroundColor: selectedProf.initialColor }}
+                                  >
+                                    {selectedProf.initials}
+                                  </span>
+                                )}
+                                <span>
+                                  {selectedProf.browserName} — {selectedProf.nickname}
+                                </span>
+                              </>
+                            ) : (
+                              <span>Select Profile</span>
+                            )}
+                          </div>
+                          <svg className="select-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="m6 9 6 6 6-6" />
+                          </svg>
+                        </button>
+                        <div className="custom-select-menu">
+                          {allProfiles.map((p) => (
+                            <div
+                              key={p.id}
+                              className={`custom-select-option ${
+                                p.id === (selectedProf?.id ?? newRuleProfile) ? 'selected' : ''
+                              }`}
+                              onClick={() => {
+                                setNewRuleProfile(p.id);
+                                setRuleProfileOpen(false);
+                              }}
+                            >
+                              <div className="select-option-content">
+                                <img
+                                  src={p.badgePng}
+                                  className="select-item-icon"
+                                  alt={p.browserName}
+                                />
+                                {p.avatarBase64 ? (
+                                  <img
+                                    src={p.avatarBase64}
+                                    className="select-profile-avatar"
+                                    alt={p.nickname}
+                                  />
+                                ) : (
+                                  <span
+                                    className="select-profile-initials"
+                                    style={{ backgroundColor: p.initialColor }}
+                                  >
+                                    {p.initials}
+                                  </span>
+                                )}
+                                <span>
+                                  {p.browserName} — {p.nickname}
+                                </span>
+                              </div>
+                              <svg className="check-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <polyline points="20 6 9 17 4 12" />
+                              </svg>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
               </div>
               <button
                 type="button"
@@ -649,7 +811,7 @@ export const ManageView: React.FC<ManageViewProps> = ({
               </p>
             </div>
 
-            <div className="system-card" style={{ marginBottom: '14px' }}>
+            <div className="system-card">
               <div className="system-status-row" style={{ justifyContent: 'space-between', width: '100%' }}>
                 <div>
                   <div className="status-title">Show Tab Labels</div>
@@ -713,7 +875,7 @@ export const ManageView: React.FC<ManageViewProps> = ({
               </div>
             </div>
 
-            <div className="system-card" style={{ marginTop: '14px' }}>
+            <div className="system-card">
               <div className="system-status-row">
                 <div className={`status-indicator ${updateInfo?.hasUpdate ? '' : 'active'}`}></div>
                 <div>

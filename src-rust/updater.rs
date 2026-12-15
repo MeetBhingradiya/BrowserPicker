@@ -79,11 +79,20 @@ fn run_hidden_powershell(script: &str) -> Result<String, String> {
         .map_err(|e| format!("Failed to invoke PowerShell: {}", e))?;
 
     if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        let msg = if err.is_empty() {
+        let raw_err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        let clean_err = raw_err
+            .lines()
+            .next()
+            .unwrap_or("")
+            .split("At line:")
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let msg = if clean_err.is_empty() {
             format!("PowerShell exited with {}", out.status)
         } else {
-            err
+            clean_err
         };
         return Err(msg);
     }

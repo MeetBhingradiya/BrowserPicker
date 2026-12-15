@@ -20,6 +20,7 @@ interface PickerViewProps {
   onSelectIndex: (idx: number) => void;
   onLaunchProfile: (profileId: string) => void;
   onRenameProfile: (profileId: string, newName: string) => Promise<void>;
+  onHideProfile: (profile: ProfileItem) => void;
   onDeleteProfile: (profile: ProfileItem) => Promise<void>;
   onOpenCreateModal: () => void;
   onCopyUrl: () => void;
@@ -52,6 +53,7 @@ export const PickerView: React.FC<PickerViewProps> = ({
   onSelectIndex,
   onLaunchProfile,
   onRenameProfile,
+  onHideProfile,
   onDeleteProfile,
   onOpenCreateModal,
   onCopyUrl,
@@ -427,6 +429,22 @@ export const PickerView: React.FC<PickerViewProps> = ({
                     <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                       <path d="m15 5 4 4" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="card-action-btn hide-btn"
+                    title="Hide Profile from Picker"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onHideProfile(p);
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                      <line x1="2" y1="2" x2="22" y2="22" />
                     </svg>
                   </button>
                   <button

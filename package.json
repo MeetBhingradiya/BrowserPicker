@@ -1,6 +1,6 @@
 {
     "name": "browser-picker",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "description": "Fast Native Multi-Browser & Profile Link Picker for Windows (Rust + WebView2 + React)",
     "author": "Meet Bhingradiya",
     "scripts": {
